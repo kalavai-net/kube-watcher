@@ -639,7 +639,7 @@ class KubeAPI():
                 yaml_obj = yaml.safe_load(yaml_str)
                 try:
                     # Attempt custom deployment
-                    api_version = yaml_obj["apiVersion"][yaml_obj["apiVersion"].index("/")+1:]
+                    api_version = yaml_obj["apiVersion"][yaml_obj["apiVersion"].index("/")+1:] if "/" in yaml_obj["apiVersion"] else yaml_obj["apiVersion"]
                     # Using Dynamic API
                     api = dyn_client.resources.get(
                         api_version=api_version,
@@ -652,11 +652,11 @@ class KubeAPI():
                             namespace = yaml_obj["metadata"]["namespace"]
                         else:
                             namespace = "default"
-                    print(f"----> Deploying object to {api_version} in Namespace: {namespace}")
+                    print(f"----> Deploying {yaml_obj['kind']} to {api_version} in Namespace: {namespace}")
                     res = api.create(body=yaml_obj, namespace=namespace)
                     deployment_results["successful"].append(str(res))
                 except Exception as e:
-                    print(f"Failed automated deployment, trying default deployment. [{str(e)}")
+                    print(f"Failed automated deployment. ********{str(e)}********")
                     deployment_results["failed"].append({"yaml": yaml_str, "error": str(e)})
                     # try:
                     #     namespace = force_namespace if force_namespace is not None else "default"
