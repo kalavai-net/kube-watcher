@@ -12,7 +12,7 @@ import logging
 
 import tarfile
 import glob
-from kubernetes import config, client, utils
+from kubernetes import config, client, utils, dynamic
 from fastapi import HTTPException
 from prometheus_client.parser import text_string_to_metric_families
 
@@ -633,15 +633,18 @@ class KubeAPI():
             pass
         yamls = yaml_strs.split("---")
         deployment_results = defaultdict(list)
-        custom_api = client.CustomObjectsApi(client.api_client.ApiClient())
-        k8s_client = client.api_client.ApiClient()
+        dyn_client = dynamic.DynamicClient(client.api_client.ApiClient())
         for yaml_str in yamls:
             if yaml_str.strip():  # Check if the yaml_str is not just whitespace
                 yaml_obj = yaml.safe_load(yaml_str)
                 try:
                     # Attempt custom deployment
-                    group = yaml_obj["apiVersion"][:yaml_obj["apiVersion"].index("/")]
                     api_version = yaml_obj["apiVersion"][yaml_obj["apiVersion"].index("/")+1:]
+                    # Using Dynamic API
+                    api = dyn_client.resources.get(
+                        api_version=api_version,
+                        kind=yaml_obj["kind"],
+                    )
                     if force_namespace is not None:
                         namespace = force_namespace
                     else:
@@ -649,28 +652,24 @@ class KubeAPI():
                             namespace = yaml_obj["metadata"]["namespace"]
                         else:
                             namespace = "default"
-                    plural = yaml_obj["kind"].lower() + "s" if not yaml_obj["kind"].endswith("y") else yaml_obj["kind"].lower()[:-1] + "ies"
-                    res = custom_api.create_namespaced_custom_object(
-                        group,
-                        api_version,
-                        namespace,
-                        plural,
-                        yaml_obj)
+                    print(f"----> Deploying object to {api_version} in Namespace: {namespace}")
+                    res = api.create(body=yaml_obj, namespace=namespace)
                     deployment_results["successful"].append(str(res))
                 except Exception as e:
                     print(f"Failed automated deployment, trying default deployment. [{str(e)}")
-                    try:
-                        namespace = force_namespace if force_namespace is not None else "default"
-                        res = utils.create_from_yaml(
-                            k8s_client,
-                            yaml_objects=[yaml_obj],
-                            namespace=namespace
-                        )
-                        # Assuming res contains some identifiable information about the resource
-                        deployment_results["successful"].append(str(res))
-                    except Exception as e:
-                        # Append the yaml that failed and the exception message for clarity
-                        deployment_results["failed"].append({"yaml": yaml_str, "error": str(e)})
+                    deployment_results["failed"].append({"yaml": yaml_str, "error": str(e)})
+                    # try:
+                    #     namespace = force_namespace if force_namespace is not None else "default"
+                    #     res = utils.create_from_yaml(
+                    #         k8s_client,
+                    #         yaml_objects=[yaml_obj],
+                    #         namespace=namespace
+                    #     )
+                    #     # Assuming res contains some identifiable information about the resource
+                    #     deployment_results["successful"].append(str(res))
+                    # except Exception as e:
+                    #     # Append the yaml that failed and the exception message for clarity
+                    #     deployment_results["failed"].append({"yaml": yaml_str, "error": str(e)})
 
         return deployment_results
     
@@ -1826,7 +1825,7 @@ class KubeAPI():
         except Exception as e:
             print(f"Exception when calling delete agent builder: {str(e)}")
         
-    def deploy_generic_model(self, config: str, force_namespace: str="default"):
+    def deploy_generic_model(self, config: str, force_namespace: str=None):
         # Deploy a generic config
         return self.kube_deploy_plus(
             yaml_strs=config,
