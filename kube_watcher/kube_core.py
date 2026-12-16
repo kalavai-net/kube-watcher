@@ -845,18 +845,13 @@ class KubeAPI():
     def deploy_template(
         self,
         name,
-        priority,
-        replicas,
-        target_labels,
-        target_labels_ops,
         namespace,
         template_chart,
         template_values,
         template_repo,
         template_version=None,
         is_update=False,
-        random_suffix=True,
-        resources=None
+        random_suffix=True
     ):
         """
         Deploy KalavaiJob (templated jobs)
@@ -883,12 +878,7 @@ class KubeAPI():
                     "repo": template_repo,
                     "version": template_version,
                     "values": template_values
-                },
-                "priorityClassName": priority,
-                "replicas": replicas,
-                "nodeSelectors": target_labels,
-                "nodeSelectorsOps": target_labels_ops,
-                "resources": resources
+                }
             }
         }
         result = self.kube_deploy_custom_object(

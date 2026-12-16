@@ -186,11 +186,6 @@ class TemplateDeploymentRequest(BaseModel):
     template_chart: str
     template_version: Optional[Union[str, None]] = Field(None, description="Optional template chart version to deploy")
     template_repo: Optional[str] = Field("kalavai-templates", description="Optional template repo to find the chart in")
-    target_labels: Optional[Union[dict[str, Union[str, List]], None]] = None
-    target_labels_ops: Literal["OR", "AND"] = "AND"
-    replicas: int = 1
-    priority: Literal["kalavai-system-priority", "user-high-priority", "user-spot-priority", "test-low-priority", "test-high-priority"] = "user-spot-priority"
-    resources: Optional[Union[None, dict]] = Field(None, description="Optional resources to override template values")
     is_update: Optional[bool] = Field(False, description="If True, update existing deployment")
     random_suffix: Optional[bool] = Field(True, description="If True, add a random suffix to the job name")
 

@@ -1003,13 +1003,8 @@ async def deploy_template(request: TemplateDeploymentRequest, can_force_namespac
         template_chart=request.template_chart,
         template_values=request.template_values,
         template_version=request.template_version,
-        priority=request.priority,
-        replicas=request.replicas,
-        target_labels=request.target_labels,
-        target_labels_ops=request.target_labels_ops,
         namespace=namespace,
         is_update=request.is_update,
-        resources=request.resources,
         random_suffix=request.random_suffix
     )
     print("*******************", result)
