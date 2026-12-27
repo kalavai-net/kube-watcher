@@ -192,7 +192,9 @@ class TemplateDeploymentRequest(BaseModel):
 class TemplateUpdateRequest(BaseModel):
     name: str
     force_namespace: Optional[Union[str, None]] = Field(None, description="Optional namespace override")
-    spec: dict
+    template_values: dict = None
+    template_version: Optional[Union[str, None]] = Field(None, description="Optional template chart version to deploy")
+        
 
 class TemplateDeleteRequest(BaseModel):
     name: str

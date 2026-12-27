@@ -895,18 +895,22 @@ class KubeAPI():
         self,
         name,
         namespace,
-        spec
+        template_values,
+        template_version=None
     ):
         """
         Patch KalavaiJob (templated jobs)
-        
-        Use the is_update flag to apply an update to an existing job
         """
         
         patched_body = {
             "apiVersion": "kalavai.net/v1",
             "kind": "KalavaiJob",
-            "spec": spec
+            "spec": {
+                "template": {
+                    "version": template_version,
+                    "values": template_values
+                }
+            }
         }
         result = self.kube_patch_custom_object(
             name=name,

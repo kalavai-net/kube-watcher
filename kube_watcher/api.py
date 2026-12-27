@@ -1026,7 +1026,8 @@ async def patch_template(request: TemplateUpdateRequest, can_force_namespace: bo
     result = kube_api.patch_template(
         name=request.name,
         namespace=namespace,
-        spec=request.spec
+        template_values=request.template_values,
+        template_version=request.template_version
     )
     print("*******************", result)
     
